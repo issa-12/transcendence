@@ -1,0 +1,549 @@
+// ===================================
+// BOOKSHELF SOCIAL NETWORK - DATABASE SCHEMA (PostgreSQL)
+// Production-Ready | Aligned with Documentation
+// ===================================
+
+// ===================================
+// USER MANAGEMENT
+// ===================================
+
+Table users {
+  user_id uuid [primary key, default: `gen_random_uuid()`]
+  email varchar(255) [unique, not null]
+  password_hash varchar(255) [not null]
+  name varchar(100) [not null]
+  about_me text
+  profile_picture_url varchar(500)
+  deleted_at timestamp
+  created_at timestamp [default: `now()`, not null]
+  updated_at timestamp
+
+  indexes {
+    email
+    created_at
+  }
+}
+
+Table user_genres {
+  user_id uuid [not null]
+  genre_id integer [not null]
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (user_id, genre_id) [pk]
+  }
+}
+
+Table user_auth_methods {
+  auth_method_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  auth_type varchar(20) [not null, note: 'email, google']
+  auth_identifier varchar(255) [note: 'Google ID, etc.']
+  two_factor_enabled boolean [default: false]
+  two_factor_secret varchar(255)
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    user_id
+    (auth_type, auth_identifier) [unique]
+  }
+}
+
+// ===================================
+// LANGUAGES (Multi-language: en, ar, fr)
+// ===================================
+
+Table languages {
+  language_id integer [primary key]
+  language_code varchar(5) [unique, not null, note: 'ISO 639-1: en, ar, fr']
+  language_name varchar(50) [not null]
+}
+
+Table user_preferred_languages {
+  user_id uuid [not null]
+  language_id integer [not null]
+
+  indexes {
+    (user_id, language_id) [pk]
+  }
+}
+
+// ===================================
+// FRIENDSHIPS & SOCIAL
+// ===================================
+
+Table friendship {
+  friendship_id uuid [primary key, default: `gen_random_uuid()`]
+  requester_id uuid [not null, note: 'User who initiated']
+  addressee_id uuid [not null, note: 'User who receives the request']
+  status_id integer [not null]
+  created_at timestamp [default: `now()`, not null]
+  updated_at timestamp
+
+  indexes {
+    (requester_id, status_id)
+    (addressee_id, status_id)
+    (requester_id, addressee_id) [unique]
+  }
+}
+
+Table friendship_statuses {
+  status_id integer [primary key]
+  status_name varchar(20) [unique, not null, note: 'pending, accepted, rejected']
+}
+
+Table user_blocks {
+  block_id uuid [primary key, default: `gen_random_uuid()`]
+  blocker_user_id uuid [not null]
+  blocked_user_id uuid [not null]
+  reason text
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    (blocker_user_id, blocked_user_id) [unique]
+    blocked_user_id
+  }
+}
+
+Table user_reports {
+  report_id uuid [primary key, default: `gen_random_uuid()`]
+  reporter_user_id uuid [not null]
+  reported_user_id uuid
+  reported_post_id uuid
+  reported_comment_id uuid
+  reason text [not null]
+  status varchar(20) [default: 'pending', not null, note: 'pending, reviewed, resolved, dismissed']
+  admin_notes text
+  is_actionable boolean
+  created_at timestamp [default: `now()`, not null]
+  resolved_at timestamp
+
+  indexes {
+    reporter_user_id
+    reported_user_id
+    status
+  }
+}
+
+// ===================================
+// BOOKS & GENRES
+// ===================================
+
+Table books {
+  book_id uuid [primary key, default: `gen_random_uuid()`]
+  title varchar(500) [not null]
+  author_name varchar(255) [not null]
+  description text
+  isbn varchar(20) [unique]
+  page_count integer
+  publish_date date
+  cover_image_url varchar(500)
+  language_id integer
+  total_readers integer [default: 0, not null]
+  created_at timestamp [default: `now()`, not null]
+  updated_at timestamp
+
+  indexes {
+    title [note: 'Consider GIN index with tsvector for full-text search']
+    author_name
+    isbn
+  }
+}
+
+Table genres {
+  genre_id integer [primary key]
+  genre_name varchar(50) [unique, not null]
+  description text
+}
+
+Table book_genres {
+  book_id uuid [not null]
+  genre_id integer [not null]
+
+  indexes {
+    (book_id, genre_id) [pk]
+  }
+}
+
+Table tags {
+  tag_id integer [primary key]
+  tag_name varchar(100) [unique, not null]
+  use_count integer [default: 0, not null, note: 'For trending tags']
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    tag_name
+    use_count
+  }
+}
+
+Table book_tags {
+  book_id uuid [not null]
+  tag_id integer [not null]
+
+  indexes {
+    (book_id, tag_id) [pk]
+  }
+}
+
+// ===================================
+// USER BOOK INTERACTIONS
+// ===================================
+
+Table reading_statuses {
+  status_id integer [primary key]
+  status_name varchar(30) [unique, not null, note: 'read, currently_reading, want_to_read']
+}
+
+Table user_books {
+  user_book_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  book_id uuid [not null]
+  status_id integer [not null]
+  rating smallint [note: '1-5, nullable until user rates']
+  note text [note: 'This doubles as the user review on the Book Page']
+  is_public boolean [default: true, not null]
+  recommended_by_user_id uuid [note: 'Friend who recommended this book']
+  added_at timestamp [default: `now()`, not null]
+  read_at timestamp [note: 'When status changed to read']
+  updated_at timestamp
+
+  indexes {
+    (user_id, book_id) [unique]
+    user_id
+    book_id
+    status_id
+    rating
+    (user_id, status_id) [note: 'For shelf queries: all books with status X for user']
+    (user_id, rating) [note: 'For profile shelves: most liked, in between, least liked']
+  }
+
+  Note: 'CHECK (rating >= 1 AND rating <= 5)'
+}
+
+// Profile shelves (Most Liked / In Between / Least Liked)
+// are derived from user_books.rating:
+//   Most Liked:    rating = 4 or 5
+//   In Between:    rating = 3
+//   Least Liked:   rating = 1 or 2
+// No separate table needed — query user_books with rating ranges.
+
+Table reading_goals {
+  goal_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  year integer [not null]
+  target_books integer [not null]
+  // books_completed is computed: COUNT(*) FROM user_books WHERE status='read' AND EXTRACT(YEAR FROM read_at)=year
+  created_at timestamp [default: `now()`, not null]
+  updated_at timestamp
+
+  indexes {
+    (user_id, year) [unique]
+  }
+}
+
+Table user_sessions {
+  session_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  session_token varchar(500) [unique, not null]
+  ip_address varchar(45)
+  user_agent text
+  expires_at timestamp [not null]
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    user_id
+    session_token
+    expires_at
+  }
+}
+
+// ===================================
+// USER STREAKS
+// ===================================
+
+Table user_streaks {
+  streak_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  current_streak integer [default: 0, not null, note: 'Days in a row the user has read/been active']
+  longest_streak integer [default: 0, not null]
+  last_active_date date [not null]
+  updated_at timestamp
+
+  indexes {
+    user_id [unique]
+  }
+}
+
+// ===================================
+// CUSTOM SHELVES (User-created collections)
+// ===================================
+
+Table shelves {
+  shelf_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  name varchar(100) [not null]
+  is_public boolean [default: true, not null]
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    user_id
+    (user_id, name) [unique]
+  }
+}
+
+Table shelf_books {
+  shelf_id uuid [not null]
+  book_id uuid [not null]
+  added_at timestamp [default: `now()`]
+
+  indexes {
+    (shelf_id, book_id) [pk]
+  }
+}
+
+// ===================================
+// COMMUNITY - POSTS
+// ===================================
+
+Table posts {
+  post_id uuid [primary key, default: `gen_random_uuid()`]
+  book_id uuid [not null, note: 'Posts MUST be about a book']
+  user_id uuid [not null]
+  content text [not null]
+  is_moderated boolean [default: false, not null]
+  is_deleted boolean [default: false, not null]
+  created_at timestamp [default: `now()`, not null]
+  updated_at timestamp
+
+  indexes {
+    user_id
+    book_id
+    created_at
+    (is_deleted, created_at)
+  }
+}
+
+Table post_tags {
+  post_id uuid [not null]
+  tag_id integer [not null]
+
+  indexes {
+    (post_id, tag_id) [pk]
+    tag_id [note: 'For searching posts by tag']
+  }
+}
+
+Table post_likes {
+  post_id uuid [not null]
+  user_id uuid [not null]
+  is_like boolean [not null, note: 'true = like, false = dislike']
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (post_id, user_id) [pk]
+    user_id
+  }
+}
+
+// ===================================
+// COMMUNITY - COMMENTS (with threading)
+// ===================================
+
+Table comments {
+  comment_id uuid [primary key, default: `gen_random_uuid()`]
+  post_id uuid [not null]
+  user_id uuid [not null]
+  parent_comment_id uuid [note: 'NULL if top-level comment']
+  content text [not null]
+  depth_level smallint [default: 0, not null, note: '0 = top-level, max = 5']
+  is_moderated boolean [default: false, not null]
+  is_deleted boolean [default: false, not null]
+  created_at timestamp [default: `now()`, not null]
+  edited_at timestamp
+
+  indexes {
+    post_id
+    user_id
+    parent_comment_id
+    (post_id, parent_comment_id)
+    (is_deleted, created_at)
+  }
+
+  Note: 'CHECK (depth_level >= 0 AND depth_level <= 5)'
+}
+
+Table comment_likes {
+  comment_id uuid [not null]
+  user_id uuid [not null]
+  is_like boolean [not null, note: 'true = like, false = dislike']
+  created_at timestamp [default: `now()`]
+
+  indexes {
+    (comment_id, user_id) [pk]
+    user_id
+  }
+}
+
+// ===================================
+// MODERATION (AI Sentiment + Toxicity)
+// ===================================
+
+Table moderation_actions {
+  action_id integer [primary key]
+  action_name varchar(30) [unique, not null, note: 'approve, flag, hide, delete']
+  description text
+}
+
+Table post_moderation {
+  moderation_id uuid [primary key, default: `gen_random_uuid()`]
+  post_id uuid [not null]
+  sentiment_score numeric(4,3) [note: '-1.000 to 1.000']
+  sentiment_label varchar(10) [note: 'positive, neutral, negative']
+  toxicity_score numeric(4,3) [note: '0.000 to 1.000']
+  flagged_keywords text [note: 'Comma-separated flagged words']
+  action_id integer [not null]
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    post_id [unique]
+    (toxicity_score)
+    action_id
+  }
+}
+
+Table comment_moderation {
+  moderation_id uuid [primary key, default: `gen_random_uuid()`]
+  comment_id uuid [not null]
+  sentiment_score numeric(4,3)
+  sentiment_label varchar(10)
+  toxicity_score numeric(4,3)
+  flagged_keywords text
+  action_id integer [not null]
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    comment_id [unique]
+    (toxicity_score)
+    action_id
+  }
+}
+
+// ===================================
+// NOTIFICATIONS
+// ===================================
+
+Table notification_types {
+  type_id integer [primary key]
+  type_name varchar(50) [unique, not null, note: 'friend_request, book_recommended, post_liked, comment_liked, friend_posted, friend_recommended_book']
+}
+
+Table notifications {
+  notification_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null, note: 'User who receives the notification']
+  actor_user_id uuid [note: 'User who triggered the notification']
+  type_id integer [not null]
+  reference_id uuid [note: 'ID of related entity (post, comment, book, friendship)']
+  reference_type varchar(20) [note: 'post, comment, book, friendship — for polymorphic lookup']
+  is_read boolean [default: false, not null]
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    (user_id, is_read)
+    user_id
+    created_at
+  }
+}
+
+// ===================================
+// ACTIVITY FEED (Friend Recent Activity)
+// ===================================
+
+Table activity_feed {
+  activity_id uuid [primary key, default: `gen_random_uuid()`]
+  user_id uuid [not null, note: 'User who performed the activity']
+  activity_type varchar(30) [not null, note: 'added_book, rated_book, posted, completed_book, started_book']
+  reference_id uuid [note: 'ID of related entity']
+  reference_type varchar(20) [note: 'book, post, user_book']
+  is_public boolean [default: true, not null]
+  created_at timestamp [default: `now()`, not null]
+
+  indexes {
+    user_id
+    activity_type
+    created_at
+    (is_public, created_at)
+  }
+}
+
+// ===================================
+// RELATIONSHIPS / FOREIGN KEYS
+// ===================================
+
+// -- User Management --
+Ref: user_genres.user_id > users.user_id [delete: cascade]
+Ref: user_genres.genre_id > genres.genre_id [delete: cascade]
+Ref: user_auth_methods.user_id > users.user_id [delete: cascade]
+Ref: user_preferred_languages.user_id > users.user_id [delete: cascade]
+Ref: user_preferred_languages.language_id > languages.language_id
+
+// -- Friendships & Social --
+Ref: friendship.requester_id > users.user_id [delete: cascade]
+Ref: friendship.addressee_id > users.user_id [delete: cascade]
+Ref: friendship.status_id > friendship_statuses.status_id
+Ref: user_blocks.blocker_user_id > users.user_id [delete: cascade]
+Ref: user_blocks.blocked_user_id > users.user_id [delete: cascade]
+Ref: user_reports.reporter_user_id > users.user_id [delete: set null]
+Ref: user_reports.reported_user_id > users.user_id [delete: set null]
+Ref: user_reports.reported_post_id > posts.post_id [delete: set null]
+Ref: user_reports.reported_comment_id > comments.comment_id [delete: set null]
+
+// -- Books --
+Ref: books.language_id > languages.language_id
+Ref: book_genres.book_id > books.book_id [delete: cascade]
+Ref: book_genres.genre_id > genres.genre_id [delete: cascade]
+Ref: book_tags.book_id > books.book_id [delete: cascade]
+Ref: book_tags.tag_id > tags.tag_id [delete: cascade]
+
+// -- User-Book Interactions --
+Ref: user_books.user_id > users.user_id [delete: cascade]
+Ref: user_books.book_id > books.book_id [delete: cascade]
+Ref: user_books.status_id > reading_statuses.status_id
+Ref: user_books.recommended_by_user_id > users.user_id [delete: set null]
+Ref: reading_goals.user_id > users.user_id [delete: cascade]
+Ref: user_sessions.user_id > users.user_id [delete: cascade]
+Ref: user_streaks.user_id > users.user_id [delete: cascade]
+
+// -- Shelves --
+Ref: shelves.user_id > users.user_id [delete: cascade]
+Ref: shelf_books.shelf_id > shelves.shelf_id [delete: cascade]
+Ref: shelf_books.book_id > books.book_id [delete: cascade]
+
+// -- Posts --
+Ref: posts.user_id > users.user_id [delete: cascade]
+Ref: posts.book_id > books.book_id [delete: cascade]
+Ref: post_tags.post_id > posts.post_id [delete: cascade]
+Ref: post_tags.tag_id > tags.tag_id [delete: cascade]
+Ref: post_likes.post_id > posts.post_id [delete: cascade]
+Ref: post_likes.user_id > users.user_id [delete: cascade]
+
+// -- Comments --
+Ref: comments.post_id > posts.post_id [delete: cascade]
+Ref: comments.user_id > users.user_id [delete: cascade]
+Ref: comments.parent_comment_id > comments.comment_id [delete: cascade]
+Ref: comment_likes.comment_id > comments.comment_id [delete: cascade]
+Ref: comment_likes.user_id > users.user_id [delete: cascade]
+
+// -- Moderation --
+Ref: post_moderation.post_id > posts.post_id [delete: cascade]
+Ref: post_moderation.action_id > moderation_actions.action_id
+Ref: comment_moderation.comment_id > comments.comment_id [delete: cascade]
+Ref: comment_moderation.action_id > moderation_actions.action_id
+
+// -- Notifications --
+Ref: notifications.user_id > users.user_id [delete: cascade]
+Ref: notifications.actor_user_id > users.user_id [delete: set null]
+Ref: notifications.type_id > notification_types.type_id
+
+// -- Activity Feed --
+Ref: activity_feed.user_id > users.user_id [delete: cascade]

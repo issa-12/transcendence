@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Library – Book Animation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: #1a1525;
+      color: #eee;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0; left: 0;
+    }
+
+    /* ── Title ────────────────────────────────────── */
+    #appTitle {
+      position: absolute;
+      top: 20px; left: 28px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    #appTitle h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #ffd89b, #ff6584);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    #appTitle p {
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+      margin-top: 2px;
+    }
+
+    /* ── UI Overlay ───────────────────────────────── */
+    #ui {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .btn {
+      padding: 13px 30px;
+      border: none;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .25s ease, filter .2s;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+      filter: brightness(1.1);
+    }
+    .btn:active { transform: scale(.96); }
+
+    #addBookBtn {
+      background: linear-gradient(135deg, #7c6cff, #4f46b5);
+      color: #fff;
+    }
+    #openBookBtn {
+      background: linear-gradient(135deg, #ff6b8a, #d63664);
+      color: #fff;
+    }
+    #resetBtn {
+      background: linear-gradient(135deg, #2dd4a8, #1a9e7e);
+      color: #fff;
+    }
+
+    /* ── Info card ─────────────────────────────────── */
+    #bookInfo {
+      position: absolute;
+      top: 24px; right: 24px;
+      width: 320px;
+      background: rgba(22,20,42,0.88);
+      backdrop-filter: blur(20px) saturate(1.4);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 26px 24px 22px;
+      opacity: 0;
+      transform: translateY(-16px) scale(0.97);
+      transition: opacity .4s ease, transform .4s ease;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+    #bookInfo.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    #bookInfo h2 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #ff6b8a, #ffa07a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    #bookInfo .desc {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: rgba(255,255,255,0.65);
+    }
+    #bookInfo .hint-text {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.3);
+    }
+
+    /* ── Hint ─────────────────────────────────────── */
+    #hint {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      font-size: 15px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.35);
+      pointer-events: none;
+      z-index: 10;
+      text-align: center;
+      line-height: 1.6;
+      animation: hintPulse 3s ease-in-out infinite;
+    }
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.6; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div id="appTitle">
+    <h1>📚 3D Library</h1>
+    <p>Click a book to explore it</p>
+  </div>
+
+  <div id="hint">Click any book on the shelf<br/>or use the buttons below</div>
+
+  <div id="bookInfo">
+    <h2>📖 The Art of Code</h2>
+    <p class="desc">An exploration of elegant algorithms, creative problem-solving, and the beauty hidden inside every line of code.</p>
+    <p class="hint-text">Click the book or press "Open / Close" to toggle.</p>
+  </div>
+
+  <div id="ui">
+    <button class="btn" id="addBookBtn">📚 Add Book</button>
+    <button class="btn" id="openBookBtn">📖 Open / Close</button>
+    <button class="btn" id="resetBtn">🔄 Reset Shelf</button>
+  </div>
+
+  <!-- Three.js + GSAP via CDN (importmap) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

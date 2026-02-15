@@ -1,0 +1,7 @@
+# Docker
+.env
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+.npm/

@@ -1,0 +1,222 @@
+<div class="friends-container">
+  <!-- Header -->
+  <div class="friends-header">
+    <h1>Friends & Connections</h1>
+    <div class="stats-cards">
+      <div class="stat-card">
+        <span class="stat-value">{{ counts().followingCount }}</span>
+        <span class="stat-label">Following</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ counts().followersCount }}</span>
+        <span class="stat-label">Followers</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button
+      class="tab"
+      [class.active]="activeTab() === 'suggestions'"
+      (click)="switchTab('suggestions')"
+    >
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+        />
+      </svg>
+      Suggestions
+    </button>
+    <button
+      class="tab"
+      [class.active]="activeTab() === 'following'"
+      (click)="switchTab('following')"
+    >
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+        />
+      </svg>
+      Following ({{ counts().followingCount }})
+    </button>
+    <button
+      class="tab"
+      [class.active]="activeTab() === 'followers'"
+      (click)="switchTab('followers')"
+    >
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+        />
+      </svg>
+      Followers ({{ counts().followersCount }})
+    </button>
+  </div>
+
+  <!-- Suggestions Tab -->
+  <div *ngIf="activeTab() === 'suggestions'" class="tab-content">
+    <div *ngIf="loadingSuggestions()" class="loading-state">
+      <div class="spinner"></div>
+      <p>Finding people you might like...</p>
+    </div>
+
+    <div *ngIf="!loadingSuggestions() && suggestions().length === 0" class="empty-state">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+        />
+      </svg>
+      <h3>No suggestions available</h3>
+      <p>We couldn't find any new users to suggest at the moment.</p>
+    </div>
+
+    <div class="users-grid">
+      <div *ngFor="let user of suggestions()" class="user-card">
+        <a [routerLink]="['/profile', user.userId]" class="user-info">
+          <div class="user-avatar">
+            <img
+              *ngIf="user.profilePictureUrl"
+              [src]="user.profilePictureUrl"
+              [alt]="user.name"
+            />
+            <span *ngIf="!user.profilePictureUrl" class="avatar-initials">
+              {{ getUserInitials(user.name) }}
+            </span>
+          </div>
+          <div class="user-details">
+            <h3 class="user-name">{{ user.name }}</h3>
+            <p *ngIf="user.aboutMe" class="user-bio">{{ user.aboutMe }}</p>
+          </div>
+        </a>
+        <button class="follow-btn" (click)="followUser(user)">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
+          Follow
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Following Tab -->
+  <div *ngIf="activeTab() === 'following'" class="tab-content">
+    <div *ngIf="loadingFollowing()" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading following list...</p>
+    </div>
+
+    <div *ngIf="!loadingFollowing() && following().length === 0" class="empty-state">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+        />
+      </svg>
+      <h3>Not following anyone yet</h3>
+      <p>Start following users to see their activity and posts.</p>
+      <button class="primary-btn" (click)="switchTab('suggestions')">
+        Find People to Follow
+      </button>
+    </div>
+
+    <div class="users-grid">
+      <div *ngFor="let user of following()" class="user-card">
+        <a [routerLink]="['/profile', user.userId]" class="user-info">
+          <div class="user-avatar">
+            <img
+              *ngIf="user.profilePictureUrl"
+              [src]="user.profilePictureUrl"
+              [alt]="user.name"
+            />
+            <span *ngIf="!user.profilePictureUrl" class="avatar-initials">
+              {{ getUserInitials(user.name) }}
+            </span>
+          </div>
+          <div class="user-details">
+            <h3 class="user-name">{{ user.name }}</h3>
+            <p *ngIf="user.aboutMe" class="user-bio">{{ user.aboutMe }}</p>
+          </div>
+        </a>
+        <button class="unfollow-btn" (click)="unfollowUser(user)">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+          Unfollow
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Followers Tab -->
+  <div *ngIf="activeTab() === 'followers'" class="tab-content">
+    <div *ngIf="loadingFollowers()" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading followers...</p>
+    </div>
+
+    <div *ngIf="!loadingFollowers() && followers().length === 0" class="empty-state">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+        />
+      </svg>
+      <h3>No followers yet</h3>
+      <p>When people follow you, they'll appear here.</p>
+    </div>
+
+    <div class="users-grid">
+      <div *ngFor="let user of followers()" class="user-card">
+        <a [routerLink]="['/profile', user.userId]" class="user-info">
+          <div class="user-avatar">
+            <img
+              *ngIf="user.profilePictureUrl"
+              [src]="user.profilePictureUrl"
+              [alt]="user.name"
+            />
+            <span *ngIf="!user.profilePictureUrl" class="avatar-initials">
+              {{ getUserInitials(user.name) }}
+            </span>
+          </div>
+          <div class="user-details">
+            <h3 class="user-name">{{ user.name }}</h3>
+            <p *ngIf="user.aboutMe" class="user-bio">{{ user.aboutMe }}</p>
+          </div>
+        </a>
+        <a
+          [routerLink]="['/profile', user.userId]"
+          class="view-profile-btn"
+        >
+          View Profile
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

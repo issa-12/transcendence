@@ -1,0 +1,309 @@
+<div class="book-detail-page">
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading book details...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error()" class="error-state">
+    <svg class="error-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <p>{{ error() }}</p>
+    <a routerLink="/books" class="back-button">Back to Books</a>
+  </div>
+
+  <!-- Book Details -->
+  <div *ngIf="!loading() && !error() && book()" class="book-content">
+    <!-- Back Button -->
+    <a routerLink="/books" class="back-link">
+      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg>
+      Back to Books
+    </a>
+
+    <div class="book-header">
+      <!-- Cover Image -->
+      <div class="book-cover-large">
+        <img 
+          *ngIf="book()?.coverImageUrl" 
+          [src]="book()!.coverImageUrl" 
+          [alt]="book()!.title"
+          class="cover-image"
+        />
+        <div *ngIf="!book()?.coverImageUrl" class="cover-placeholder">
+          <svg fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zm0 2v16h12V4H6zm2 2h8v2H8V6zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Book Info -->
+      <div class="book-main-info">
+        <h1 class="book-title">{{ book()!.title }}</h1>
+        <p class="book-author">by {{ book()!.authorName }}</p>
+
+        <div class="book-stats">
+          <div class="stat-item">
+            <svg class="stat-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <div>
+              <div class="stat-label">Published</div>
+              <div class="stat-value">{{ formatDate(book()!.publishDate) }}</div>
+            </div>
+          </div>
+
+          <div class="stat-item" *ngIf="book()!.pageCount">
+            <svg class="stat-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <div>
+              <div class="stat-label">Pages</div>
+              <div class="stat-value">{{ book()!.pageCount }}</div>
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <svg class="stat-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <div>
+              <div class="stat-label">Readers</div>
+              <div class="stat-value">{{ book()!.totalReaders }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="book()!.genres && book()!.genres!.length" class="genres-section">
+          <h3 class="section-title">Genres</h3>
+          <div class="genres">
+            <span *ngFor="let genre of book()!.genres" class="genre-badge">
+              {{ genre.genreName }}
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="book()!.tags && book()!.tags!.length" class="tags-section">
+          <h3 class="section-title">Tags</h3>
+          <div class="tags">
+            <span *ngFor="let tag of book()!.tags" class="tag-badge">
+              #{{ tag.tagName }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons" *ngIf="authService.isAuthenticated()">
+          <button 
+            *ngIf="!userBook()" 
+            (click)="openAddModal()" 
+            class="action-button primary"
+          >
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Add to Shelf
+          </button>
+          
+          <button 
+            *ngIf="userBook()" 
+            (click)="openAddModal()" 
+            class="action-button secondary"
+          >
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            Update
+          </button>
+          
+          <button 
+            *ngIf="userBook()" 
+            (click)="removeFromShelf()" 
+            class="action-button danger"
+          >
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Remove
+          </button>
+          
+          <!-- Add to Custom Shelves Button -->
+          <button 
+            (click)="openShelvesModal()" 
+            class="action-button shelves"
+          >
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+            </svg>
+            Add to Custom Shelf
+          </button>
+        </div>
+
+        <!-- Current Status Display -->
+        <div *ngIf="userBook()" class="current-status">
+          <div class="status-badge" [class]="'status-' + userBook()!.statusId">
+            {{ getStatusName(userBook()!.statusId) }}
+          </div>
+          <div *ngIf="userBook()!.rating" class="rating-display">
+            <span *ngFor="let star of [1,2,3,4,5]" class="star" [class.filled]="star <= userBook()!.rating!">★</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Description -->
+    <div class="description-section">
+      <h2 class="section-heading">About this Book</h2>
+      <p class="book-description">{{ book()!.description }}</p>
+    </div>
+
+    <!-- Additional Info -->
+    <div class="additional-info">
+      <div class="info-card">
+        <h3 class="info-title">ISBN</h3>
+        <p class="info-value">{{ book()!.isbn || 'N/A' }}</p>
+      </div>
+      <div class="info-card">
+        <h3 class="info-title">Language</h3>
+        <p class="info-value">Language ID: {{ book()!.languageId }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add to Shelf Modal -->
+<div *ngIf="showAddModal()" class="modal-overlay" (click)="closeAddModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ userBook() ? 'Update Book' : 'Add to Shelf' }}</h2>
+      <button (click)="closeAddModal()" class="close-button">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Reading Status -->
+      <div class="form-group">
+        <label>Reading Status</label>
+        <select [(ngModel)]="selectedStatusId" class="form-select">
+          <option *ngFor="let status of readingStatuses()" [value]="status.statusId">
+            {{ status.statusName.replace('_', ' ') | titlecase }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Rating -->
+      <div class="form-group">
+        <label>Rating (Optional)</label>
+        <div class="star-rating">
+          <button
+            *ngFor="let star of [1,2,3,4,5]"
+            type="button"
+            (click)="setRating(star)"
+            class="star-button"
+            [class.filled]="selectedRating() && star <= selectedRating()!"
+          >
+            ★
+          </button>
+          <button
+            *ngIf="selectedRating()"
+            type="button"
+            (click)="setRating(0)"
+            class="clear-rating"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Review/Note -->
+      <div class="form-group">
+        <label>Review/Notes (Optional)</label>
+        <textarea
+          [(ngModel)]="reviewNote"
+          class="form-textarea"
+          rows="4"
+          placeholder="Share your thoughts about this book..."
+        ></textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button (click)="closeAddModal()" class="btn-cancel">Cancel</button>
+      <button
+        (click)="userBook() ? updateBook() : addToShelf()"
+        [disabled]="addingBook()"
+        class="btn-save"
+      >
+        {{ addingBook() ? 'Saving...' : (userBook() ? 'Update' : 'Add to Shelf') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Shelves Modal -->
+<div *ngIf="showShelvesModal()" class="modal-overlay" (click)="closeShelvesModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Add to Custom Shelf</h2>
+      <button (click)="closeShelvesModal()" class="modal-close">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div *ngIf="shelves().length === 0" class="empty-shelves">
+        <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+        </svg>
+        <p>You haven't created any custom shelves yet.</p>
+        <a routerLink="/shelves" class="create-shelf-link">Create your first shelf</a>
+      </div>
+
+      <div *ngIf="shelves().length > 0" class="shelves-list">
+        <div
+          *ngFor="let shelf of shelves()"
+          class="shelf-item"
+          [class.selected]="isShelfSelected(shelf.shelfId)"
+          (click)="toggleShelf(shelf.shelfId)"
+        >
+          <div class="shelf-checkbox">
+            <input
+              type="checkbox"
+              [checked]="isShelfSelected(shelf.shelfId)"
+              [id]="'shelf-' + shelf.shelfId"
+              (click)="$event.stopPropagation()"
+              (change)="toggleShelf(shelf.shelfId)"
+            />
+          </div>
+          <label [for]="'shelf-' + shelf.shelfId" class="shelf-label">
+            <div class="shelf-info">
+              <span class="shelf-name">{{ shelf.name }}</span>
+              <span class="shelf-privacy" [class.public]="shelf.isPublic" [class.private]="!shelf.isPublic">
+                {{ shelf.isPublic ? 'Public' : 'Private' }}
+              </span>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer" *ngIf="shelves().length > 0">
+      <button (click)="closeShelvesModal()" class="btn-cancel">Cancel</button>
+      <button
+        (click)="saveToShelves()"
+        [disabled]="loadingShelves() || selectedShelves().size === 0"
+        class="btn-save"
+      >
+        {{ loadingShelves() ? 'Adding...' : 'Add to Shelves (' + selectedShelves().size + ')' }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,273 @@
+<div class="profile-page">
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading profile...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error()" class="error-state">
+    <svg class="error-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <p>{{ error() }}</p>
+    <a routerLink="/" class="back-button">Back to Home</a>
+  </div>
+
+  <!-- Profile Content -->
+  <div *ngIf="!loading() && !error() && profile()" class="profile-content">
+    <!-- Profile Header -->
+    <div class="profile-header">
+      <div class="header-bg"></div>
+      
+      <div class="header-content">
+        <!-- Profile Picture -->
+        <div class="profile-picture-wrapper">
+          <div class="profile-picture">
+            <img 
+              *ngIf="profile()!.profilePictureUrl" 
+              [src]="profile()!.profilePictureUrl" 
+              [alt]="profile()!.name"
+            />
+            <div *ngIf="!profile()!.profilePictureUrl" class="profile-initials">
+              {{ getInitials() }}
+            </div>
+          </div>
+        </div>
+
+        <!-- User Info -->
+        <div class="user-info">
+          <h1 class="user-name">{{ profile()!.name }}</h1>
+          <p class="member-since">Member since {{ getMemberSince() }}</p>
+          
+          <p *ngIf="profile()!.aboutMe" class="about-me">
+            {{ profile()!.aboutMe }}
+          </p>
+
+          <!-- Stats Row -->
+          <div class="profile-stats">
+            <div class="stat-item">
+              <span class="stat-count">{{ friendshipCounts().followersCount }}</span>
+              <span class="stat-label">Followers</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-count">{{ friendshipCounts().followingCount }}</span>
+              <span class="stat-label">Following</span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="profile-actions">
+            <!-- Edit Profile Button (only for own profile) -->
+            <button *ngIf="isOwnProfile()" class="edit-button">
+              <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              Edit Profile
+            </button>
+
+            <!-- Follow/Unfollow Button (for other users) -->
+            <button 
+              *ngIf="!isOwnProfile() && authService.isAuthenticated()" 
+              class="follow-button"
+              [class.following]="isFollowing()"
+              [disabled]="followLoading()"
+              (click)="toggleFollow()"
+            >
+              <svg *ngIf="!isFollowing()" class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              <svg *ngIf="isFollowing()" class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              {{ followLoading() ? 'Loading...' : (isFollowing() ? 'Following' : 'Follow') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reading Stats (only for own profile for now) -->
+    <div *ngIf="isOwnProfile() && stats()" class="stats-section">
+      <h2 class="section-title">Reading Statistics</h2>
+      
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon books">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats()!.totalBooks }}</div>
+            <div class="stat-label">Total Books</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon reading">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats()!.currentlyReading }}</div>
+            <div class="stat-label">Currently Reading</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon rating">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+            </svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats()!.averageRating ? stats()!.averageRating.toFixed(1) : 'N/A' }}</div>
+            <div class="stat-label">Average Rating</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reading Shelves -->
+    <div *ngIf="isOwnProfile()" class="shelves-section">
+      <div class="section-header">
+        <h2 class="section-title">My Bookshelves</h2>
+        <a routerLink="/library" class="view-all-link">
+          View All
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+      </div>
+
+      <!-- Currently Reading Shelf -->
+      <div class="shelf" *ngIf="currentlyReadingBooks().length > 0">
+        <h3 class="shelf-title">
+          <svg class="shelf-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Currently Reading ({{ currentlyReadingBooks().length }})
+        </h3>
+        <div class="books-row">
+          <a 
+            *ngFor="let userBook of currentlyReadingBooks().slice(0, 6)" 
+            [routerLink]="['/books', userBook.book.bookId]"
+            class="book-cover-item"
+          >
+            <img 
+              *ngIf="userBook.book.coverImageUrl" 
+              [src]="userBook.book.coverImageUrl" 
+              [alt]="userBook.book.title"
+              [title]="userBook.book.title"
+            />
+            <div *ngIf="!userBook.book.coverImageUrl" class="cover-placeholder">
+              <svg fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zm0 2v16h12V4H6zm2 2h8v2H8V6zm0 4h8v2H8v-2z"/>
+              </svg>
+            </div>
+          </a>
+          <a 
+            *ngIf="currentlyReadingBooks().length > 6" 
+            routerLink="/library"
+            class="more-books"
+          >
+            +{{ currentlyReadingBooks().length - 6 }} more
+          </a>
+        </div>
+      </div>
+
+      <!-- Read Shelf -->
+      <div class="shelf" *ngIf="readBooks().length > 0">
+        <h3 class="shelf-title">
+          <svg class="shelf-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Read ({{ readBooks().length }})
+        </h3>
+        <div class="books-row">
+          <a 
+            *ngFor="let userBook of readBooks().slice(0, 6)" 
+            [routerLink]="['/books', userBook.book.bookId]"
+            class="book-cover-item"
+          >
+            <img 
+              *ngIf="userBook.book.coverImageUrl" 
+              [src]="userBook.book.coverImageUrl" 
+              [alt]="userBook.book.title"
+              [title]="userBook.book.title"
+            />
+            <div *ngIf="!userBook.book.coverImageUrl" class="cover-placeholder">
+              <svg fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zm0 2v16h12V4H6zm2 2h8v2H8V6zm0 4h8v2H8v-2z"/>
+              </svg>
+            </div>
+          </a>
+          <a 
+            *ngIf="readBooks().length > 6" 
+            routerLink="/library"
+            class="more-books"
+          >
+            +{{ readBooks().length - 6 }} more
+          </a>
+        </div>
+      </div>
+
+      <!-- Want to Read Shelf -->
+      <div class="shelf" *ngIf="wantToReadBooks().length > 0">
+        <h3 class="shelf-title">
+          <svg class="shelf-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+          Want to Read ({{ wantToReadBooks().length }})
+        </h3>
+        <div class="books-row">
+          <a 
+            *ngFor="let userBook of wantToReadBooks().slice(0, 6)" 
+            [routerLink]="['/books', userBook.book.bookId]"
+            class="book-cover-item"
+          >
+            <img 
+              *ngIf="userBook.book.coverImageUrl" 
+              [src]="userBook.book.coverImageUrl" 
+              [alt]="userBook.book.title"
+              [title]="userBook.book.title"
+            />
+            <div *ngIf="!userBook.book.coverImageUrl" class="cover-placeholder">
+              <svg fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zm0 2v16h12V4H6zm2 2h8v2H8V6zm0 4h8v2H8v-2z"/>
+              </svg>
+            </div>
+          </a>
+          <a 
+            *ngIf="wantToReadBooks().length > 6" 
+            routerLink="/library"
+            class="more-books"
+          >
+            +{{ wantToReadBooks().length - 6 }} more
+          </a>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="userBooks().length === 0" class="empty-shelves">
+        <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <h3>Your shelves are empty</h3>
+        <p>Start adding books to your library!</p>
+        <a routerLink="/books" class="browse-button">Browse Books</a>
+      </div>
+    </div>
+
+    <!-- For other users' profiles (not own profile) -->
+    <div *ngIf="!isOwnProfile()" class="other-profile-message">
+      <svg class="info-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <p>Public bookshelves coming soon!</p>
+      <p class="sub-text">Users will be able to share their reading lists with the community.</p>
+    </div>
+  </div>
+</div>

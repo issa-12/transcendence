@@ -1,0 +1,233 @@
+<div class="shelves-page">
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading your shelves...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error()" class="error-state">
+    <svg class="error-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <p>{{ error() }}</p>
+    <a routerLink="/auth/login" class="back-button">Login</a>
+  </div>
+
+  <!-- Shelves Content -->
+  <div *ngIf="!loading() && !error()" class="shelves-content">
+    <!-- Header -->
+    <div class="shelves-header">
+      <div>
+        <h1 class="page-title">My Book Library</h1>
+        <p class="page-subtitle">Your personal collection, beautifully organized</p>
+      </div>
+      <button (click)="openCreateModal()" class="create-button">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        Add New Shelf
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="shelves().length === 0" class="empty-state">
+      <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+      </svg>
+      <h3>Your library is empty</h3>
+      <p>Create your first shelf to start organizing your book collection</p>
+      <button (click)="openCreateModal()" class="create-button-large">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        Create Your First Shelf
+      </button>
+    </div>
+
+    <!-- Shelves Library View -->
+    <div *ngIf="shelves().length > 0" class="library-room">
+      <div *ngFor="let shelf of shelves()" class="bookshelf-container">
+        <!-- Shelf Header -->
+        <div class="shelf-label">
+          <div class="shelf-label-content">
+            <h3 class="shelf-title">{{ shelf.name }}</h3>
+            <div class="shelf-meta">
+              <span class="privacy-badge" [class.public]="shelf.isPublic" [class.private]="!shelf.isPublic">
+                <svg class="badge-icon" fill="currentColor" viewBox="0 0 20 20">
+                  <path *ngIf="shelf.isPublic" d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                  <path *ngIf="shelf.isPublic" fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7-4.478 0-8.268-2.943-9.542-7zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/>
+                  <path *ngIf="!shelf.isPublic" fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/>
+                </svg>
+                {{ shelf.isPublic ? 'Public' : 'Private' }}
+              </span>
+            </div>
+          </div>
+          <div class="shelf-actions">
+            <a [routerLink]="['/shelves', shelf.shelfId]" class="icon-btn view-btn" title="View shelf">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </a>
+            <button (click)="openEditModal(shelf)" class="icon-btn edit-btn" title="Edit shelf">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </button>
+            <button (click)="deleteShelf(shelf)" class="icon-btn delete-btn" title="Delete shelf">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Wooden Shelf -->
+        <div class="wooden-shelf">
+          <!-- Shelf Surface -->
+          <div class="shelf-surface">
+            <div class="wood-grain"></div>
+          </div>
+          
+          <!-- Books Preview -->
+          <div class="books-preview">
+            <!-- Empty State -->
+            <div *ngIf="!shelf.bookCount || shelf.bookCount === 0" class="empty-shelf-message">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              <span>Empty shelf - Click "View" to add books</span>
+            </div>
+            
+            <!-- Book Spines -->
+            <div *ngIf="shelf.bookPreviews && shelf.bookPreviews.length > 0" class="book-spines">
+              <a *ngFor="let book of shelf.bookPreviews; let i = index" 
+                   [routerLink]="['/books', book.bookId]"
+                   class="book-spine"
+                   [style.--book-hue]="(i * 45) % 360"
+                   [style.--book-height]="getBookHeight(i, book.bookId)"
+                   [title]="book.title + ' by ' + book.authorName">
+                <div class="book-spine-content">
+                  <span class="book-title-vertical">{{ book.title }}</span>
+                </div>
+              </a>
+              
+              <!-- More books indicator -->
+              <div *ngIf="shelf.bookCount && shelf.bookCount > 8" 
+                   class="more-books-indicator"
+                   [title]="'+' + (shelf.bookCount - 8) + ' more books'">
+                <span>+{{ shelf.bookCount - 8 }}</span>
+              </div>
+            </div>
+            
+            <!-- Book Count Badge -->
+            <div *ngIf="shelf.bookCount && shelf.bookCount > 0" class="book-count-badge">
+              {{ shelf.bookCount }} {{ shelf.bookCount === 1 ? 'book' : 'books' }}
+            </div>
+          </div>
+
+          <!-- Shelf Support -->
+          <div class="shelf-support left"></div>
+          <div class="shelf-support right"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Shelf Modal -->
+<div *ngIf="showCreateModal()" class="modal-overlay" (click)="closeCreateModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Create New Shelf</h2>
+      <button (click)="closeCreateModal()" class="close-button">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Shelf Name</label>
+        <input 
+          type="text" 
+          [(ngModel)]="newShelfName"
+          placeholder="e.g., Favorites, To Buy, Recommended..."
+          class="form-input"
+          maxlength="100"
+          (keyup.enter)="createShelf()"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input 
+            type="checkbox" 
+            [(ngModel)]="newShelfIsPublic"
+            class="checkbox-input"
+          />
+          <span>Make this shelf public (visible to other users)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button (click)="closeCreateModal()" class="button secondary" [disabled]="creating()">
+        Cancel
+      </button>
+      <button (click)="createShelf()" class="button primary" [disabled]="creating() || !newShelfName().trim()">
+        {{ creating() ? 'Creating...' : 'Create Shelf' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Shelf Modal -->
+<div *ngIf="showEditModal()" class="modal-overlay" (click)="closeEditModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Edit Shelf</h2>
+      <button (click)="closeEditModal()" class="close-button">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Shelf Name</label>
+        <input 
+          type="text" 
+          [(ngModel)]="editShelfName"
+          placeholder="Shelf name"
+          class="form-input"
+          maxlength="100"
+          (keyup.enter)="updateShelf()"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input 
+            type="checkbox" 
+            [(ngModel)]="editShelfIsPublic"
+            class="checkbox-input"
+          />
+          <span>Make this shelf public (visible to other users)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button (click)="closeEditModal()" class="button secondary" [disabled]="updating()">
+        Cancel
+      </button>
+      <button (click)="updateShelf()" class="button primary" [disabled]="updating() || !editShelfName().trim()">
+        {{ updating() ? 'Saving...' : 'Save Changes' }}
+      </button>
+    </div>
+  </div>
+</div>

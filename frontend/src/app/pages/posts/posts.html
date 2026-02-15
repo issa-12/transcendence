@@ -1,0 +1,218 @@
+<!-- filepath: /sgoinfre/isalayan/transcendence/frontend/src/app/pages/posts/posts.html -->
+<div class="posts-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1 class="page-title">Community Feed</h1>
+      <p class="page-subtitle">Share your thoughts about books with the community</p>
+    </div>
+    <button 
+      *ngIf="authService.isAuthenticated()" 
+      (click)="openCreateModal()" 
+      class="create-button"
+    >
+      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Create Post
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading posts...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error()" class="error-state">
+    <svg class="error-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <p>{{ error() }}</p>
+  </div>
+
+  <!-- Posts Feed -->
+  <div *ngIf="!loading() && !error()" class="posts-container">
+    <!-- Empty State -->
+    <div *ngIf="posts().length === 0" class="empty-state">
+      <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+      </svg>
+      <h3>No posts yet</h3>
+      <p>Be the first to share your thoughts about a book!</p>
+      <button *ngIf="authService.isAuthenticated()" (click)="openCreateModal()" class="create-first-button">
+        Create First Post
+      </button>
+    </div>
+
+    <!-- Posts List -->
+    <div class="posts-list">
+      <div *ngFor="let post of posts()" class="post-card">
+        <!-- Post Header -->
+        <div class="post-header">
+          <a [routerLink]="['/profile', post.userId]" class="user-info">
+            <div class="user-avatar">
+              <img *ngIf="post.user?.profilePictureUrl" [src]="post.user!.profilePictureUrl" [alt]="post.user!.name" />
+              <span *ngIf="!post.user?.profilePictureUrl" class="avatar-initials">
+                {{ getUserInitials(post.user?.name) }}
+              </span>
+            </div>
+            <div class="user-details">
+              <span class="user-name">{{ post.user?.name || 'Unknown User' }}</span>
+              <span class="post-time">{{ formatDate(post.createdAt) }}</span>
+            </div>
+          </a>
+          
+          <button 
+            *ngIf="isOwnPost(post)" 
+            (click)="deletePost(post)" 
+            class="delete-button"
+            title="Delete post"
+          >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Post Content -->
+        <div class="post-content">
+          <p>{{ post.content }}</p>
+        </div>
+
+        <!-- Tagged Book -->
+        <a *ngIf="post.book" [routerLink]="['/books', post.bookId]" class="tagged-book">
+          <div class="book-cover-small">
+            <img *ngIf="post.book.coverImageUrl" [src]="post.book.coverImageUrl" [alt]="post.book.title" />
+            <div *ngIf="!post.book.coverImageUrl" class="cover-placeholder">
+              <svg fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="book-info-small">
+            <span class="book-title-small">{{ post.book.title }}</span>
+            <span class="book-author-small">{{ post.book.authorName }}</span>
+            <div *ngIf="post.book.genres && post.book.genres.length" class="book-genres-small">
+              <span *ngFor="let genre of post.book.genres.slice(0, 2)" class="genre-tag-small">
+                {{ genre.genreName }}
+              </span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Post Actions -->
+        <div class="post-actions">
+          <button 
+            (click)="toggleLike(post)" 
+            class="action-button like-button"
+            [class.liked]="isPostLiked(post.postId)"
+          >
+            <svg fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            <span>{{ post.likesCount }}</span>
+          </button>
+
+          <a [routerLink]="['/posts', post.postId]" class="action-button comment-button">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span>{{ post.commentsCount }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Post Modal -->
+<div *ngIf="showCreateModal()" class="modal-overlay" (click)="closeCreateModal()">
+  <div class="modal-content create-post-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Create Post</h2>
+      <button (click)="closeCreateModal()" class="modal-close">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Step 1: Select Book -->
+      <div *ngIf="!selectedBookId()" class="book-selection">
+        <label class="form-label">Select a book to tag</label>
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          class="search-input"
+          placeholder="Search for a book..."
+        />
+        
+        <div class="books-list">
+          <div
+            *ngFor="let book of filteredBooks.slice(0, 10)"
+            (click)="selectBook(book.bookId)"
+            class="book-item"
+          >
+            <div class="book-cover-tiny">
+              <img *ngIf="book.coverImageUrl" [src]="book.coverImageUrl" [alt]="book.title" />
+              <div *ngIf="!book.coverImageUrl" class="cover-placeholder">📚</div>
+            </div>
+            <div class="book-details">
+              <span class="book-title">{{ book.title }}</span>
+              <span class="book-author">{{ book.authorName }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Write Post -->
+      <div *ngIf="selectedBookId()" class="post-creation">
+        <div class="selected-book">
+          <label class="form-label">Tagged Book</label>
+          <div class="book-display">
+            <div class="book-cover-tiny">
+              <img 
+                *ngIf="getSelectedBook()?.coverImageUrl" 
+                [src]="getSelectedBook()!.coverImageUrl" 
+                [alt]="getSelectedBook()!.title" 
+              />
+              <div *ngIf="!getSelectedBook()?.coverImageUrl" class="cover-placeholder">📚</div>
+            </div>
+            <div class="book-details">
+              <span class="book-title">{{ getSelectedBook()?.title }}</span>
+              <span class="book-author">{{ getSelectedBook()?.authorName }}</span>
+            </div>
+            <button (click)="selectedBookId.set('')" class="change-book-button">Change</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Your thoughts</label>
+          <textarea
+            [(ngModel)]="postContent"
+            class="post-textarea"
+            rows="6"
+            placeholder="Share your thoughts about this book..."
+            maxlength="1000"
+          ></textarea>
+          <div class="char-count">{{ postContent().length }}/1000</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button (click)="closeCreateModal()" class="btn-cancel">Cancel</button>
+      <button
+        *ngIf="selectedBookId()"
+        (click)="createPost()"
+        [disabled]="creatingPost() || !postContent().trim()"
+        class="btn-save"
+      >
+        {{ creatingPost() ? 'Posting...' : 'Post' }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,120 @@
+<!-- Main App Shell -->
+<div class="min-h-screen flex flex-col bg-surface">
+
+  <!-- Navbar -->
+  <nav class="sticky top-0 z-50 bg-surface-light/80 backdrop-blur-lg border-b border-surface-lighter">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+
+        <!-- Logo -->
+        <a routerLink="/" class="flex items-center gap-3 group">
+          <div class="w-9 h-9 bg-primary rounded-lg flex items-center justify-center group-hover:bg-primary-light transition-colors">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <span class="text-xl font-bold text-text-primary tracking-tight">Bookshelf</span>
+        </a>
+
+        <!-- Navigation Links -->
+        <div class="hidden md:flex items-center gap-1">
+          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" class="nav-link">
+            Home
+          </a>
+          <a routerLink="/books" routerLinkActive="active-link" class="nav-link">
+            Books
+          </a>
+          @if (authService.isAuthenticated()) {
+            <a routerLink="/library" routerLinkActive="active-link" class="nav-link">
+              My Library
+            </a>
+            <a routerLink="/shelves" routerLinkActive="active-link" class="nav-link">
+              Shelves
+            </a>
+            <a routerLink="/posts" routerLinkActive="active-link" class="nav-link">
+              Community
+            </a>
+            <a routerLink="/friends" routerLinkActive="active-link" class="nav-link">
+              Friends
+            </a>
+          }
+        </div>
+
+        <!-- Search Bar (only when logged in) -->
+        @if (authService.isAuthenticated()) {
+          <div class="hidden md:flex flex-1 max-w-md mx-8">
+            <div class="relative w-full">
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Search books, friends, tags..."
+                class="w-full pl-10 pr-4 py-2 bg-surface rounded-xl border border-surface-lighter text-text-primary placeholder-text-secondary text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+              />
+            </div>
+          </div>
+        }
+
+        <!-- Nav Actions -->
+        <div class="flex items-center gap-2">
+          @if (authService.isAuthenticated()) {
+            <!-- Notifications -->
+            <button class="relative p-2 rounded-xl hover:bg-surface-lighter text-text-secondary hover:text-text-primary transition-colors">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-danger rounded-full text-[10px] font-bold text-white flex items-center justify-center">3</span>
+            </button>
+
+            <!-- Profile Dropdown -->
+            <div class="relative group">
+              <button class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-surface-lighter transition-colors">
+                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white text-sm font-semibold">
+                  {{ authService.user()?.name?.charAt(0)?.toUpperCase() || 'U' }}
+                </div>
+                <span class="hidden sm:block text-sm text-text-primary font-medium">{{ authService.user()?.name }}</span>
+              </button>
+              <!-- Dropdown Menu -->
+              <div class="absolute right-0 mt-2 w-48 bg-surface-light rounded-xl border border-surface-lighter shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                <div class="p-2">
+                  <div class="px-3 py-2 border-b border-surface-lighter mb-1">
+                    <p class="text-sm font-medium text-text-primary">{{ authService.user()?.name }}</p>
+                    <p class="text-xs text-text-secondary">{{ authService.user()?.email }}</p>
+                  </div>
+                  <a [routerLink]="['/profile', authService.user()?.userId]" class="block w-full text-left px-3 py-2 text-sm text-text-primary hover:bg-surface-lighter rounded-lg transition-colors">
+                    View Profile
+                  </a>
+                  <button (click)="logout()" class="w-full text-left px-3 py-2 text-sm text-danger hover:bg-surface-lighter rounded-lg transition-colors">
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <!-- Guest: Login / Signup links -->
+            <a routerLink="/auth/login" class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary font-medium transition-colors">
+              Sign in
+            </a>
+            <a routerLink="/auth/signup" class="px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-xl transition-colors shadow-lg shadow-primary/25">
+              Sign up
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Page Content -->
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-surface-lighter py-6">
+    <div class="max-w-7xl mx-auto px-4 text-center text-text-secondary text-sm">
+      © 2026 Bookshelf. Built with ❤️ for readers.
+    </div>
+  </footer>
+
+</div>

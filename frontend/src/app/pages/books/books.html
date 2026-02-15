@@ -1,0 +1,163 @@
+<div class="books-page">
+  <!-- Header -->
+  <div class="page-header">
+    <h1 class="page-title">Discover Books</h1>
+    <p class="page-subtitle">Explore our collection of {{ totalBooks() }} amazing books</p>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="filters-section">
+    <div class="search-bar">
+      <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <input 
+        type="text" 
+        placeholder="Search books by title, author, or description..."
+        [(ngModel)]="searchQuery"
+        (keyup.enter)="onSearch()"
+        class="search-input"
+      />
+      <button (click)="onSearch()" class="search-button">Search</button>
+    </div>
+
+    <div class="filter-controls">
+      <div class="sort-group">
+        <label for="sort" class="filter-label">Sort by:</label>
+        <select 
+          id="sort" 
+          [(ngModel)]="selectedSort" 
+          (change)="onSortChange()"
+          class="filter-select"
+        >
+          <option value="created">Recently Added</option>
+          <option value="title">Title</option>
+          <option value="author">Author</option>
+          <option value="year">Publication Year</option>
+        </select>
+      </div>
+
+      <button (click)="onOrderToggle()" class="order-toggle" [title]="selectedOrder() === 'ASC' ? 'Ascending' : 'Descending'">
+        <svg *ngIf="selectedOrder() === 'DESC'" class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+        <svg *ngIf="selectedOrder() === 'ASC'" class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <p>Loading books...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error()" class="error-state">
+    <svg class="error-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <p>{{ error() }}</p>
+    <button (click)="loadBooks()" class="retry-button">Retry</button>
+  </div>
+
+  <!-- Books Grid -->
+  <div *ngIf="!loading() && !error()" class="books-grid">
+    <div *ngFor="let book of books()" class="book-card">
+      <a [routerLink]="['/books', book.bookId]" class="book-link">
+        <div class="book-cover">
+          <img 
+            *ngIf="book.coverImageUrl" 
+            [src]="book.coverImageUrl" 
+            [alt]="book.title"
+            class="cover-image"
+          />
+          <div *ngIf="!book.coverImageUrl" class="cover-placeholder">
+            <svg fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2zm0 2v16h12V4H6zm2 2h8v2H8V6zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/>
+            </svg>
+          </div>
+        </div>
+        
+        <div class="book-info">
+          <h3 class="book-title">{{ book.title }}</h3>
+          <p class="book-author">by {{ book.authorName }}</p>
+          
+          <div class="book-meta">
+            <span *ngIf="book.publishDate" class="meta-item">
+              <svg class="meta-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              {{ getPublishYear(book.publishDate) }}
+            </span>
+            <span *ngIf="book.pageCount" class="meta-item">
+              <svg class="meta-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              {{ book.pageCount }} pages
+            </span>
+          </div>
+
+          <div *ngIf="book.genres && book.genres.length" class="genres">
+            <span *ngFor="let genre of book.genres.slice(0, 3)" class="genre-badge">
+              {{ genre.genreName }}
+            </span>
+          </div>
+
+          <p *ngIf="book.description" class="book-description">
+            {{ book.description.length > 120 ? book.description.substring(0, 120) + '...' : book.description }}
+          </p>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading() && !error() && books().length === 0" class="empty-state">
+    <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <h3>No books found</h3>
+    <p>Try adjusting your search or filters</p>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="!loading() && !error() && totalPages() > 1" class="pagination">
+    <button 
+      (click)="prevPage()" 
+      [disabled]="currentPage() === 1"
+      class="pagination-button"
+    >
+      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg>
+      Previous
+    </button>
+
+    <div class="page-numbers">
+      <button
+        *ngFor="let page of getPageNumbers()"
+        (click)="page > 0 ? goToPage(page) : null"
+        [disabled]="page === -1"
+        [class.active]="page === currentPage()"
+        [class.ellipsis]="page === -1"
+        class="page-number"
+      >
+        {{ page === -1 ? '...' : page }}
+      </button>
+    </div>
+
+    <button 
+      (click)="nextPage()" 
+      [disabled]="currentPage() === totalPages()"
+      class="pagination-button"
+    >
+      Next
+      <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+  </div>
+</div>
